@@ -1,0 +1,2 @@
+src/core/PageStateCollector.ts
+tests/unit/PageStateCollector.test.ts

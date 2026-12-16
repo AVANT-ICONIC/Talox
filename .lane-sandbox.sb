@@ -1,0 +1,20 @@
+(version 1)
+(allow default)
+(deny file-write*)
+(allow file-write*
+  (subpath "/private/tmp") (subpath "/tmp")
+  (subpath "/private/var/folders") (subpath "/var/folders")
+  (subpath (string-append (param "HOMEDIR") "/.npm"))
+  (literal "/dev/null") (regex #"^/dev/fd/") (regex #"^/dev/tty"))
+(deny file-write*
+  (subpath (param "MAIN"))
+  
+  (subpath (param "GITDIR")))
+(allow file-write*
+  (subpath (param "LANE"))
+  (subpath (string-append (param "GITDIR") "/objects"))
+  (subpath (string-append (param "GITDIR") "/worktrees/" (param "WTNAME")))
+  (literal (string-append (param "GITDIR") "/refs/heads/" (param "BRANCH")))
+  (literal (string-append (param "GITDIR") "/refs/heads/" (param "BRANCH") ".lock"))
+  (subpath (string-append (param "GITDIR") "/logs/refs/heads/" (param "BRANCH"))))
+
