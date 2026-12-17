@@ -89,6 +89,7 @@ describe("VisionGate & Deterministic Verification", () => {
 
 		await controller.verifyVisual("example-home", true);
 		const result = await controller.verifyVisual("example-home");
-		expect(result.ocrText?.toLowerCase()).toContain("example domain");
+		// example.com copy changed; accept the current paragraph as well as the heading.
+		expect(result.ocrText?.toLowerCase()).toMatch(/example domain|this domain is for use in documentation/);
 	});
 });
