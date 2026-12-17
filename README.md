@@ -57,6 +57,13 @@ try {
 
 Commands are `observe`, `init`, `screenshot`, `doctor`, `daemon`, `chat`, `run`, `research`, `skill create`, `mcp`, and `replay`. There is no `state` CLI command; call `getState('agent')` through the Node API or `talox_state` over MCP.
 
+- One-shot agent commands, no script needed:
+  - `talox pdf <file-or-url> <out.pdf> [--size Letter|A4]` prints a page to PDF (default: the page's CSS `@page` size, else Letter).
+  - `talox shot <file-or-url> <out.png> [--size WxH] [--scale N] [--full]` saves a screenshot.
+  - `talox text <file-or-url> [--engine auto|lightpanda|chromium] [--json]` prints the readable text. `auto` reads HTTP(S) through Lightpanda when it is installed and replays a failed read once on Chromium.
+
+  Chromium here is always Playwright's bundled build, headless, with a temporary profile, `--use-mock-keychain` and `--password-store=basic`. These commands never launch the installed Google Chrome, so they cannot raise a macOS Keychain dialog. Lightpanda is found at `TALOX_LIGHTPANDA_PATH` or `~/.cache/talox/lightpanda/1.0.0/lightpanda` (`node scripts/install-lightpanda.mjs --cache-dir ~/.cache/talox/lightpanda`). Measurements: `node scripts/benchmark-agent-commands.mjs`, results in `docs/benchmarks/agent-commands.json`.
+
 - `observe` starts a headed observation session with annotations and reports.
 - `init [directory]` writes a starter to `talox-app` by default, including `src/browser-lab.ts`. The current generated starter has a stale `launch()` call and an unsupported `settings.overlay` property; correct those using the API below before running it. The repository's [browser lab](examples/browser-lab.ts) uses the current signature.
 - `screenshot [url]` writes an annotated PNG; failed navigation exits with code 1 and writes no screenshot.
@@ -68,6 +75,12 @@ Commands are `observe`, `init`, `screenshot`, `doctor`, `daemon`, `chat`, `run`,
 - [MCP](docs/MCP.md) exposes seven browser tools over stdio. [Replay](docs/REPLAY.md) renders persisted sessions offline.
 
 The [technical specification](docs/TALOX-SPEC.md) lists every flag, default, and environment read from source, including differences between CLI help and execution.
+
+### Hybrid browser engines
+
+`runBrowserTask()` adds AUTO / LIGHTPANDA / CHROMIUM routing for isolated background workloads. Lightpanda 1.0.0 uses supervised local CDP workers; rendered state, profiles, screenshots, and human takeover retain the existing Chromium workflow. The Inspect dashboard exposes engine selection and live telemetry.
+
+Install the pinned official binary with `node scripts/install-lightpanda.mjs`, then configure `browserEngine.lightpanda.executablePath` or `TALOX_LIGHTPANDA_PATH`. Lightpanda requires explicit controlled content (`trustedContent: true`) because this release does not enforce CSP; untrusted content stays on Chromium. See [installation, architecture, configuration, safety limits, and measured benchmarks](docs/LIGHTPANDA.md).
 
 ## State contract and interaction
 
