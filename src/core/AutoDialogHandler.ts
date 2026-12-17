@@ -18,6 +18,8 @@ export interface DialogRecord {
 	action: "accepted" | "dismissed";
 }
 
+type PageLike = Pick<Page, "on" | "off">;
+
 // ─── AutoDialogHandler ──────────────────────────────────────────────────────
 
 /**
@@ -45,8 +47,8 @@ export class AutoDialogHandler {
 
 	/** Holds references to the bound listener so we can remove it on dispose. */
 	private readonly boundListener: (dialog: any) => Promise<void>;
-	/** Pages we have attached listeners to. */
-	private readonly installedPages: Set<any> = new Set();
+	/** Installed pages mapped to their owned close cleanup callback. */
+	private readonly installedPages: Map<PageLike, () => void> = new Map();
 
 	constructor(events: EventBus<TaloxEventMap>, verbosity: number = 0) {
 		this.events = events;
@@ -62,23 +64,38 @@ export class AutoDialogHandler {
 	 */
 	install(page: Page): void {
 		if (this.installedPages.has(page)) return;
+		const onClose = (): void => {
+			this.detachPage(page);
+		};
 		page.on("dialog", this.boundListener);
-		this.installedPages.add(page);
+		page.on("close", onClose);
+		this.installedPages.set(page, onClose);
 	}
 
 	/**
 	 * Remove all dialog listeners from all installed pages.
 	 */
 	dispose(): void {
-		const pages = Array.from(this.installedPages);
+		const pages = Array.from(this.installedPages.keys());
 		for (const page of pages) {
-			try {
-				page.off("dialog", this.boundListener);
-			} catch {
-				// NOSONAR — page may already be closed
-			}
+			this.detachPage(page);
 		}
-		this.installedPages.clear();
+	}
+
+	private detachPage(page: PageLike): void {
+		const onClose = this.installedPages.get(page);
+		if (!onClose) return;
+		try {
+			page.off("dialog", this.boundListener);
+		} catch {
+			// NOSONAR — page may already be closed
+		}
+		try {
+			page.off("close", onClose);
+		} catch {
+			// NOSONAR — page may already be closed
+		}
+		this.installedPages.delete(page);
 	}
 
 	// ─── Enable / Disable ──────────────────────────────────────────────────
