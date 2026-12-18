@@ -1,0 +1,2 @@
+src/core/CrossOriginManager.ts
+tests/unit/CrossOriginManager.test.ts
