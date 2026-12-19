@@ -96,3 +96,6 @@ smoke-test.mjs
 # Test temp dirs
 .tmp-cli-test/
 init-*-*/
+
+# graft's local graph cache — regenerable, not committed (run `graft build`).
+/graft/
