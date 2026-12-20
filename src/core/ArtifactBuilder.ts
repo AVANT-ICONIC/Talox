@@ -43,7 +43,7 @@ export interface ActionFrame {
 	durationMs?: number;
 	type: string;
 	action: string;
-	details: Record<string, any>;
+	details: Record<string, unknown>;
 	visualContext?: VisualContext;
 }
 
@@ -55,7 +55,7 @@ export interface ExportOptions {
 
 interface StoredAction {
 	type: string;
-	payload: any;
+	payload: unknown;
 	timestamp: string;
 	durationMs?: number;
 	visualContext?: VisualContext;
@@ -71,7 +71,7 @@ export class ArtifactBuilder {
 	private actions: StoredAction[] = [];
 	private startTime: number = Date.now();
 
-	addAction(type: string, payload: any, durationMs?: number, visualContext?: VisualContext) {
+	addAction(type: string, payload: unknown, durationMs?: number, visualContext?: VisualContext) {
 		const action: StoredAction = {
 			type,
 			payload: this.sanitizeActionPayload(type, payload),
@@ -172,14 +172,14 @@ export class ArtifactBuilder {
 		return typeMap[type] || type;
 	}
 
-	private sanitizeActionPayload(type: string, payload: any): Record<string, any> {
+	private sanitizeActionPayload(type: string, payload: unknown): Record<string, unknown> {
 		const sanitized = this.sanitizePayload(payload);
 		if (!TEXT_ENTRY_ACTIONS.has(type.toLowerCase()) || !payload || typeof payload !== "object" || Array.isArray(payload)) {
 			return sanitized;
 		}
 
 		for (const field of ["text", "value"] as const) {
-			const originalValue = payload[field];
+			const originalValue = (payload as Record<string, unknown>)[field];
 			if (typeof originalValue !== "string") continue;
 			sanitized[field] = REDACTED;
 			sanitized[`${field}Length`] = originalValue.length;
@@ -187,17 +187,17 @@ export class ArtifactBuilder {
 		return sanitized;
 	}
 
-	private sanitizePayload(payload: any): Record<string, any> {
+	private sanitizePayload(payload: unknown): Record<string, unknown> {
 		if (!payload || typeof payload !== "object" || Array.isArray(payload)) return {};
-		const sanitized = sanitizeSessionArtifact(payload) as Record<string, any>;
-		return redactCompositeSensitiveFields(sanitized) as Record<string, any>;
+		const sanitized = sanitizeSessionArtifact(payload) as Record<string, unknown>;
+		return redactCompositeSensitiveFields(sanitized) as Record<string, unknown>;
 	}
 
 	exportAsJSON(options: ExportOptions = {}): string {
 		const { includeVisualContext = true, includePayloads = true, prettyPrint = true } = options;
 
 		const frames = this.toActionFrames().map((frame) => {
-			const exportFrame: Record<string, any> = {
+			const exportFrame: Record<string, unknown> = {
 				frameIndex: frame.frameIndex,
 				timestamp: frame.timestamp,
 				relativeTimeMs: frame.relativeTimeMs,
@@ -302,7 +302,7 @@ export class ArtifactBuilder {
 		const { includeVisualContext = true, includePayloads = true, prettyPrint = true } = options;
 
 		const frames = this.toActionFrames().map((frame) => {
-			const exportFrame: Record<string, any> = {
+			const exportFrame: Record<string, unknown> = {
 				frameIndex: frame.frameIndex,
 				timestamp: frame.timestamp,
 				relativeTimeMs: frame.relativeTimeMs,
