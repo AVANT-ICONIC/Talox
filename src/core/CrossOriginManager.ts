@@ -251,7 +251,7 @@ export class CrossOriginManager {
 				frame.url() !== frameUrl ||
 				parentFrame.url() !== parentUrl
 			) {
-				cdpSession.detach().catch(() => {}); // NOSONAR — best-effort stale cleanup
+				cdpSession.detach().catch(() => {});
 				return;
 			}
 
@@ -259,7 +259,7 @@ export class CrossOriginManager {
 			const trust = this.assessTrust(frameUrl, parentUrl);
 			const existing = this.sessions.get(frameId);
 			if (existing && existing.cdpSession !== cdpSession) {
-				existing.cdpSession.detach().catch(() => {}); // NOSONAR — collapse bootstrap/event races
+				existing.cdpSession.detach().catch(() => {});
 			}
 
 			this.sessions.set(frameId, {
@@ -269,7 +269,7 @@ export class CrossOriginManager {
 				trust,
 			});
 		} catch {
-			// NOSONAR — frames without a separate CDP target cannot get a session
+			// frames without a separate CDP target cannot get a session
 		}
 	}
 
@@ -278,14 +278,14 @@ export class CrossOriginManager {
 		if (!frameId) return;
 		const existing = this.sessions.get(frameId);
 		if (existing) {
-			existing.cdpSession.detach().catch(() => {}); // NOSONAR — best-effort cleanup
+			existing.cdpSession.detach().catch(() => {});
 			this.sessions.delete(frameId);
 		}
 	}
 
 	private clearSessions(): void {
 		for (const session of this.sessions.values()) {
-			session.cdpSession.detach().catch(() => {}); // NOSONAR — best-effort cleanup
+			session.cdpSession.detach().catch(() => {});
 		}
 		this.sessions.clear();
 	}
@@ -297,7 +297,7 @@ export class CrossOriginManager {
 			this.page.off("framenavigated", this.frameNavigatedListener);
 			this.page.off("framedetached", this.frameDetachedListener);
 		} catch {
-			// NOSONAR — page may already be closed
+			// page may already be closed
 		}
 	}
 
@@ -331,7 +331,7 @@ export class CrossOriginManager {
 			const parentOrigin = new URL(parentUrl).origin;
 			return frameOrigin !== parentOrigin;
 		} catch {
-			// NOSONAR — invalid URL, preserve existing behavior and ignore it
+			// invalid URL, preserve existing behavior and ignore it
 			return false;
 		}
 	}
