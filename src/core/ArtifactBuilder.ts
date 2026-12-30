@@ -36,6 +36,27 @@ export interface VisualContext {
 	scrollPosition?: number;
 }
 
+/**
+ * Value stored inside a sanitized action payload. Nested objects and arrays
+ * stay intact so credential redaction can walk them.
+ */
+export type ActionPayloadValue = string | number | boolean | null | ActionPayloadValue[] | ActionPayload;
+
+/**
+ * Sanitized action data recorded on a trace and copied onto frame details.
+ * Action names are an open set, so the keys are not a closed union.
+ */
+export interface ActionPayload {
+	[key: string]: ActionPayloadValue;
+}
+
+/**
+ * Payload accepted by {@link ArtifactBuilder.addAction}.
+ * Callers pass plain objects and named event interfaces, which have no index
+ * signature. Null, arrays, and other non-records are stored as `{}`.
+ */
+export type ActionPayloadInput = object | null;
+
 export interface ActionFrame {
 	frameIndex: number;
 	timestamp: string;
@@ -43,7 +64,7 @@ export interface ActionFrame {
 	durationMs?: number;
 	type: string;
 	action: string;
-	details: Record<string, any>;
+	details: ActionPayload;
 	visualContext?: VisualContext;
 }
 
@@ -55,7 +76,7 @@ export interface ExportOptions {
 
 interface StoredAction {
 	type: string;
-	payload: any;
+	payload: ActionPayload;
 	timestamp: string;
 	durationMs?: number;
 	visualContext?: VisualContext;
@@ -71,7 +92,7 @@ export class ArtifactBuilder {
 	private actions: StoredAction[] = [];
 	private startTime: number = Date.now();
 
-	addAction(type: string, payload: any, durationMs?: number, visualContext?: VisualContext) {
+	addAction(type: string, payload: ActionPayloadInput, durationMs?: number, visualContext?: VisualContext) {
 		const action: StoredAction = {
 			type,
 			payload: this.sanitizeActionPayload(type, payload),
@@ -172,14 +193,20 @@ export class ArtifactBuilder {
 		return typeMap[type] || type;
 	}
 
-	private sanitizeActionPayload(type: string, payload: any): Record<string, any> {
+	private sanitizeActionPayload(type: string, payload: ActionPayloadInput): ActionPayload {
 		const sanitized = this.sanitizePayload(payload);
-		if (!TEXT_ENTRY_ACTIONS.has(type.toLowerCase()) || !payload || typeof payload !== "object" || Array.isArray(payload)) {
+		if (
+			!TEXT_ENTRY_ACTIONS.has(type.toLowerCase()) ||
+			!payload ||
+			typeof payload !== "object" ||
+			Array.isArray(payload)
+		) {
 			return sanitized;
 		}
 
+		const record = payload as Record<string, unknown>;
 		for (const field of ["text", "value"] as const) {
-			const originalValue = payload[field];
+			const originalValue = record[field];
 			if (typeof originalValue !== "string") continue;
 			sanitized[field] = REDACTED;
 			sanitized[`${field}Length`] = originalValue.length;
@@ -187,10 +214,10 @@ export class ArtifactBuilder {
 		return sanitized;
 	}
 
-	private sanitizePayload(payload: any): Record<string, any> {
+	private sanitizePayload(payload: ActionPayloadInput): ActionPayload {
 		if (!payload || typeof payload !== "object" || Array.isArray(payload)) return {};
-		const sanitized = sanitizeSessionArtifact(payload) as Record<string, any>;
-		return redactCompositeSensitiveFields(sanitized) as Record<string, any>;
+		const sanitized = sanitizeSessionArtifact(payload) as Record<string, unknown>;
+		return redactCompositeSensitiveFields(sanitized) as ActionPayload;
 	}
 
 	exportAsJSON(options: ExportOptions = {}): string {
